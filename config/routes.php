@@ -62,6 +62,12 @@ return function (RouteBuilder $routes): void {
          */
         $builder->connect('/pages/*', 'Pages::display');
 
+        // Login module
+        $builder->connect('/login', ['controller' => 'Users', 'action' => 'login']);
+        $builder->connect('/register', ['controller' => 'Users', 'action' => 'register']);
+        $builder->connect('/logout', ['controller' => 'Users', 'action' => 'logout']);
+        $builder->connect('/account', ['controller' => 'Users', 'action' => 'account']);
+
         /*
          * Connect catchall routes for all controllers.
          *
@@ -75,6 +81,12 @@ return function (RouteBuilder $routes): void {
          * It is NOT recommended to use fallback routes after your initial prototyping phase!
          * See https://book.cakephp.org/5/en/development/routing.html#fallbacks-method for more information
          */
+        $builder->fallbacks();
+    });
+
+    // Admin pages: /admin, /admin/users, /admin/student-classes, /admin/activity-logs
+    $routes->prefix('Admin', function (RouteBuilder $builder): void {
+        $builder->connect('/', ['controller' => 'Dashboard', 'action' => 'index']);
         $builder->fallbacks();
     });
 

@@ -13,6 +13,16 @@
     <nav>
         <?= $this->Html->link('Explore', ['controller' => 'Projects', 'action' => 'index'], ['class' => $action === 'bookmarks' ? '' : 'active']) ?>
         <?= $this->Html->link('Bookmarks (' . count($bookmarks) . ')', ['controller' => 'Projects', 'action' => 'bookmarks'], ['class' => $action === 'bookmarks' ? 'active' : '']) ?>
+        <?php if (!empty($authUser)) : ?>
+            <?php if ($authUser->role !== 'company') : ?>
+                <?= $this->Html->link('Dashboard', $authUser->role === 'admin' ? ['prefix' => 'Admin', 'controller' => 'Dashboard', 'action' => 'index'] : ['controller' => 'Dashboard', 'action' => 'index']) ?>
+            <?php endif; ?>
+            <?= $this->Html->link('My account', ['controller' => 'Users', 'action' => 'account']) ?>
+            <?= $this->Form->postLink('Log out', ['controller' => 'Users', 'action' => 'logout']) ?>
+        <?php else : ?>
+            <?= $this->Html->link('Log in', ['controller' => 'Users', 'action' => 'login']) ?>
+            <?= $this->Html->link('Register', ['controller' => 'Users', 'action' => 'register']) ?>
+        <?php endif; ?>
     </nav>
 </aside>
 <main class="content">

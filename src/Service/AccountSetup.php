@@ -53,7 +53,7 @@ class AccountSetup
         $string = fn(int $length, bool $null = false): array => [
             'type' => 'string', 'length' => $length, 'null' => $null,
         ];
-        $id = ['type' => 'integer', 'null' => true];
+        $id = ['type' => 'integer', 'null' => true, 'unsigned' => true];
         $date = ['type' => 'datetime', 'null' => true];
 
         return [
@@ -85,7 +85,7 @@ class AccountSetup
             ],
             'companies' => [
                 'columns' => [
-                    'user_id' => ['type' => 'integer', 'null' => false],
+                    'user_id' => ['type' => 'integer', 'null' => false,'unsigned' => true],
                     'name' => $string(150),
                     'registration_no' => $string(50),
                     'phone' => $string(20),
@@ -129,7 +129,7 @@ class AccountSetup
         /** @var \Cake\Database\Connection $db */
         $db = ConnectionManager::get('default');
         $schema = new TableSchema($name);
-        $schema->addColumn('id', ['type' => 'integer', 'null' => false, 'autoIncrement' => true]);
+        $schema->addColumn('id', ['type' => 'integer', 'null' => false, 'unsigned' => true, 'autoIncrement' => true]);
         foreach ($definition['columns'] as $column => $options) {
             $schema->addColumn($column, $options);
         }
@@ -169,9 +169,8 @@ class AccountSetup
         };
 
         $add(['name' => 'System Admin', 'email' => 'admin@showcase.test', 'role' => 'admin']);
-        $lecturer = $add([
-            'name' => 'Demo Lecturer', 'email' => 'lecturer@showcase.test', 'role' => 'lecturer', 'id_number' => 'L1001',
-        ]);
+        $lecturer = $add([ 'name' => 'Demo Lecturer', 'email' => 'lecturer@showcase.test', 'role' => 'lecturer', 'id_number' => 'L1001',]);
+        $firstClass = null;
         foreach (['CDIM2625A', 'CDIM2625B', 'CDIM2625C'] as $i => $name) {
             $class = $Classes->saveOrFail($Classes->newEntity([
                 'name' => $name,

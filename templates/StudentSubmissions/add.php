@@ -1,0 +1,65 @@
+<div class="container py-4">
+
+    <div class="mb-4">
+        <h2>Submit Your Project</h2>
+        <p class="text-muted">Complete the form and upload your project materials.</p>
+    </div>
+
+    <?= $this->Form->create($submission, [
+        'type' => 'file'
+    ]) ?>
+
+    <div class="card p-4">
+
+        <div class="mb-3">
+            <?= $this->Form->control('title', [
+                'label' => 'Project Title',
+                'class' => 'form-control',
+                'required' => true
+            ]) ?>
+        </div>
+
+        <div class="mb-3">
+            <?= $this->Form->control('description', [
+                'type' => 'textarea',
+                'label' => 'Project Description',
+                'class' => 'form-control',
+                'rows' => 4
+            ]) ?>
+        </div>
+
+        <div class="mb-3">
+            <?= $this->Form->control('video_file', [
+                'type' => 'file',
+                'label' => 'Upload Project Video',
+                'class' => 'form-control',
+                'accept' => 'video/*'
+            ]) ?>
+        </div>
+
+        <div class="mb-3">
+            <?= $this->Form->control('document_file', [
+                'type' => 'file',
+                'label' => 'Upload Assignment / Document',
+                'class' => 'form-control',
+                'accept' => '.pdf,.doc,.docx'
+            ]) ?>
+        </div>
+
+        <div class="mt-3">
+            <?= $this->Form->button('Submit Project', [
+                'class' => 'btn btn-primary'
+            ]) ?>
+
+            <?= $this->Html->link(
+                'Cancel',
+                ['action' => 'index'],
+                ['class' => 'btn btn-secondary ms-2']
+            ) ?>
+        </div>
+
+    </div>
+
+    <?= $this->Form->end() ?>
+
+</div>

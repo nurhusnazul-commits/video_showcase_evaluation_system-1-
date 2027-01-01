@@ -68,6 +68,27 @@ return function (RouteBuilder $routes): void {
         $builder->connect('/logout', ['controller' => 'Users', 'action' => 'logout']);
         $builder->connect('/account', ['controller' => 'Users', 'action' => 'account']);
 
+        // Student Submission module
+        $builder->connect('/student-submissions', [
+            'controller' => 'StudentSubmissions',
+            'action' => 'index'
+       ]);
+
+        $builder->connect('/student-submissions/add', [
+            'controller' => 'StudentSubmissions',
+            'action' => 'add'
+        ]);
+
+        $builder->connect('/student-change-requests', [
+            'controller' => 'StudentSubmissionChangeRequests',
+            'action' => 'index'
+        ]);
+
+        $builder->connect('/student-change-requests/add/{submissionId}', [
+            'controller' => 'StudentSubmissionChangeRequests',
+            'action' => 'add'
+        ])->setPass(['submissionId']);
+
         /*
          * Connect catchall routes for all controllers.
          *

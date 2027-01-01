@@ -27,7 +27,7 @@ class ActivityLogsController extends AdminController
         $query = $Logs->find();
         if ($filters['q'] !== '') {
             $like = $this->like($filters['q']);
-            $query->where(['OR' => ['user_name LIKE' => $like, 'description LIKE' => $like, 'ip LIKE' => $like]]);
+            $query->where(['OR' => ['user_name LIKE' => $like, 'description LIKE' => $like, 'ip_address LIKE' => $like]]);
         }
         if ($filters['action'] !== '') {
             $query->where(['action' => $filters['action']]);
@@ -38,7 +38,7 @@ class ActivityLogsController extends AdminController
         }
         $to = $this->day($filters['to']);
         if ($to) {
-            $query->where(['created <' => $to->addDays(1)]);
+          $query->where(['created <' => $to->addDays(1)]);
         }
         $actions = $Logs->find()->select(['action'])->distinct()->orderBy(['action' => 'ASC'])
             ->all()->combine('action', fn($log): string => ucfirst(str_replace('_', ' ', $log->action)))->toArray();

@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use Cake\Http\Response;
+
 /**
  * First page after login for lecturers and students.
  * The other modules (upload, evaluation) can add their links to templates/Dashboard/index.php.
@@ -23,11 +25,17 @@ class DashboardController extends AppController
     /**
      * A lecturer sees their classes; a student sees their own class.
      *
-     * @return void
+     * @return \Cake\Http\Response|null
      */
-    public function index(): void
+    public function index(): ?Response
     {
         $user = $this->Auth->user();
+
+        // Lecturer terus pergi ke Lecturer Dashboard (/lecturer)
+        if ($user !== null && $user->role === 'lecturer') {
+            return $this->redirect(['controller' => 'Lecturer', 'action' => 'index']);
+        }
+
         $classes = $this->fetchTable('StudentClasses')->find()
             ->contain(['Lecturers', 'Students' => [
                 // Only approved students are shown.
@@ -40,5 +48,7 @@ class DashboardController extends AppController
             ->orderBy(['StudentClasses.name' => 'ASC'])
             ->all();
         $this->set(compact('classes'));
+
+        return null;
     }
 }

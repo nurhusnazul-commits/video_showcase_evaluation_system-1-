@@ -36,8 +36,7 @@ class StudentChangeRequestSetup
         $schema->addColumn('student_id', [
             'type' => 'integer',
             'null' => false,
-            'unsigned' => true,
-        ]);
+            'unsigned' => $db->getSchemaCollection()->describe('users')->getColumn('id')['unsigned'] ?? false,        ]);
 
         $schema->addColumn('reason', [
             'type' => 'text',

@@ -6,10 +6,12 @@ namespace App\Controller\Admin;
 use App\Model\Entity\User;
 use App\Model\Table\UsersTable;
 use App\Service\AccountMailer;
+use App\Service\PdfReport;
 use Cake\Http\Response;
+use Cake\ORM\Query\SelectQuery;
 
 /**
- * Admin: list, view, add, edit, approve, block and delete accounts.
+ * Admin: list, export, view, add, edit, approve, block and delete accounts.
  */
 class UsersController extends AdminController
 {
@@ -27,6 +29,43 @@ class UsersController extends AdminController
     public function index(): void
     {
         $filters = $this->filters(['q', 'role', 'status']);
+        $this->set('users', $this->paginate($this->search($filters)));
+        $this->set(compact('filters'));
+        $this->setOptions();
+    }
+
+    /**
+     * Download the list as a PDF, with the same search and filters as the page.
+     *
+     * @return \Cake\Http\Response
+     */
+    public function exportPdf(): Response
+    {
+        $filters = $this->filters(['q', 'role', 'status']);
+        $users = $this->search($filters)->orderBy(['Users.name' => 'ASC', 'Users.id' => 'ASC'])->all();
+        $title = $filters['role'] === 'lecturer' ? 'Lecturers' : 'Users';
+        $pdf = (new PdfReport())->make('Admin/Users', "$title list", [
+            'users' => $users,
+            'filters' => $filters,
+            'roles' => UsersTable::ROLES,
+            'statuses' => UsersTable::STATUSES,
+        ]);
+        $this->Auth->record('export', "Exported $title list to PDF ({$users->count()} rows)");
+
+        return $this->response
+            ->withType('pdf')
+            ->withStringBody($pdf)
+            ->withDownload(strtolower($title) . '-' . date('Y-m-d') . '.pdf');
+    }
+
+    /**
+     * Users that match the search and filters. Used by the page and the PDF.
+     *
+     * @param array<string, string> $filters Values from filters().
+     * @return \Cake\ORM\Query\SelectQuery
+     */
+    private function search(array $filters): SelectQuery
+    {
         $query = $this->fetchTable('Users')->find()->contain(['StudentClasses', 'TaughtClasses', 'Companies']);
         if ($filters['q'] !== '') {
             $like = $this->like($filters['q']);
@@ -43,9 +82,8 @@ class UsersController extends AdminController
                 $query->where(["Users.$key" => $filters[$key]]);
             }
         }
-        $this->set('users', $this->paginate($query));
-        $this->set(compact('filters'));
-        $this->setOptions();
+
+        return $query;
     }
 
     /**

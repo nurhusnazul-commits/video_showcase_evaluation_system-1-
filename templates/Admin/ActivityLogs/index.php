@@ -2,13 +2,17 @@
 /**
  * @var \App\View\AppView $this
  * @var \Cake\Datasource\Paging\PaginatedInterface $logs
+ * @var array<string, string> $filters
  * @var array<string, string> $actions
  */
 $this->assign('title', 'Activity log');
 ?>
-<section class="hero">
-    <h1>Activity log</h1>
-    <p>Who did what, and when.</p>
+<section class="hero d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+        <h1>Activity log</h1>
+        <p class="mt-2 mb-0">Who did what, and when.</p>
+    </div>
+    <?= $this->Html->link('Export PDF', ['action' => 'exportPdf', '?' => array_filter($filters)], ['class' => 'btn btn-light']) ?>
 </section>
 <?= $this->Form->create(null, ['type' => 'get', 'valueSources' => ['query'], 'class' => 'box mb-3']) ?>
 <div class="row g-2 align-items-end">

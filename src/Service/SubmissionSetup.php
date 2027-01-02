@@ -15,8 +15,23 @@ class SubmissionSetup
         $existing = $db->getSchemaCollection()->listTables();
 
         if (in_array('student_submissions', $existing, true)) {
-            return;
-        }
+            $tableSchema = $db->getSchemaCollection()->describe('student_submissions');
+            $columns = $tableSchema->columns();
+
+            if (!in_array('video_url', $columns, true)) {
+                $db->execute(
+                    'ALTER TABLE student_submissions ADD video_url VARCHAR(2048) NULL'
+                );
+            }
+
+            if (!in_array('category', $columns, true)) {
+                $db->execute(
+                    'ALTER TABLE student_submissions ADD category VARCHAR(100) NULL'
+               );
+            }
+
+           return;
+     }
 
         $schema = new TableSchema('student_submissions');
 
@@ -43,6 +58,18 @@ class SubmissionSetup
             'type' => 'text',
             'null' => true,
         ]);
+
+        $schema->addColumn('video_url', [
+             'type' => 'string',
+             'length' => 2048,
+             'null' => true,
+       ]);
+
+        $schema->addColumn('category', [
+             'type' => 'string',
+             'length' => 100,
+             'null' => true,
+       ]);
 
         $schema->addColumn('video_file', [
             'type' => 'string',

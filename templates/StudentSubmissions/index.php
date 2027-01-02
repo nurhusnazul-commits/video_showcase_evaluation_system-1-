@@ -27,6 +27,8 @@
                 <thead>
                     <tr>
                         <th>Project Title</th>
+                        <th>Category</th>
+                        <th>Video URL</th>
                         <th>Status</th>
                         <th>Lecturer Comment</th>
                         <th>Submitted Date</th>
@@ -38,6 +40,22 @@
                     <?php foreach ($submissions as $submission): ?>
                         <tr>
                             <td><?= h($submission->title) ?></td>
+
+                            <td>
+                                <?= h($submission->category ?: 'Not specified') ?>
+                            </td>
+
+                            <td>
+                                <?php if (!empty($submission->video_url)): ?>
+                                    <a href="<?= h($submission->video_url) ?>"
+                                       target="_blank"
+                                       rel="noopener noreferrer">
+                                        View Video
+                                    </a>
+                                <?php else: ?>
+                                    <?= h('No video URL') ?>
+                                <?php endif; ?>
+                            </td>
 
                             <td>
                                 <span class="badge bg-warning">

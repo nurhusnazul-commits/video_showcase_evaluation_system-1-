@@ -28,7 +28,8 @@ class StudentSubmissionsController extends AppController
         $this->set(compact('submissions'));
     }
 
-    public function add(): ?Response
+    
+public function add(): ?Response
 {
     $table = $this->fetchTable('StudentSubmissions');
     $submission = $table->newEmptyEntity();
@@ -38,6 +39,25 @@ class StudentSubmissionsController extends AppController
 
         $data['student_id'] = $this->Auth->user()->id;
         $data['status'] = 'Pending';
+
+        // Validate video URL
+        $videoUrl = trim((string)($data['video_url'] ?? ''));
+
+        if ($videoUrl !== '') {
+            $scheme = strtolower((string)parse_url($videoUrl, PHP_URL_SCHEME));
+
+            if (
+                !filter_var($videoUrl, FILTER_VALIDATE_URL) ||
+                !in_array($scheme, ['http', 'https'], true)
+            ) {
+                $this->Flash->error(
+                    'Please enter a valid HTTP or HTTPS video URL.'
+                );
+
+                $this->set(compact('submission'));
+                return null;
+            }
+        }
 
         $uploadDirectory = WWW_ROOT . 'uploads' . DS . 'submissions' . DS;
 
@@ -99,5 +119,5 @@ class StudentSubmissionsController extends AppController
     $this->set(compact('submission'));
 
     return null;
-  }
+}
 }

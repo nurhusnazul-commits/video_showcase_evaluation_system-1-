@@ -6,10 +6,12 @@ namespace App\Test\TestCase\Controller;
 use App\Service\AccountSetup;
 use Cake\Core\Configure;
 use Cake\Datasource\ConnectionManager;
+use Cake\I18n\DateTime;
 use Cake\Mailer\TransportFactory;
 use Cake\TestSuite\EmailTrait;
 use Cake\TestSuite\IntegrationTestTrait;
 use Cake\TestSuite\TestCase;
+use Cake\TestSuite\TestEmailTransport;
 
 /**
  * Tests for login, company registration and the admin pages.
@@ -25,13 +27,11 @@ class LoginModuleTest extends TestCase
         Configure::write('debug', true);
         // Start every test with fresh tables and the demo accounts.
         $db = ConnectionManager::get('test');
-        foreach (['companies', 'activity_logs', 'login_attempts'] as $table) {
-            $db->execute("DROP TABLE IF EXISTS $table");
-        }
-        if (in_array('student_classes', $db->getSchemaCollection()->listTables(), true)) {
-            $db->execute('DROP TABLE student_classes');
-        }
-        $db->execute('DROP TABLE IF EXISTS users');
+        $db->disableConstraints(function ($db): void {
+            foreach ($db->getSchemaCollection()->listTables() as $table) {
+                $db->execute("DROP TABLE $table");
+            }
+        });
         (new AccountSetup())->run();
         $this->enableCsrfToken();
         $this->enableRetainFlashMessages();
@@ -63,7 +63,7 @@ class LoginModuleTest extends TestCase
 
     public function testEachRoleOpensItsOwnPage(): void
     {
-        foreach (['admin' => '/admin', 'lecturer' => '/dashboard', 'student' => '/dashboard', 'company' => '/'] as $role => $page) {
+        foreach (['admin' => '/admin', 'lecturer' => '/student', 'student' => '/student', 'company' => '/'] as $role => $page) {
             $this->tryLogin(strtoupper($role) . '@showcase.test ');
             $this->assertRedirectEquals($page, $role);
             $this->assertSession($this->user($role)->id, 'Auth.id');
@@ -143,7 +143,7 @@ class LoginModuleTest extends TestCase
                 '/admin/student-classes', '/admin/student-classes/view/1', '/admin/student-classes/edit/1',
                 '/admin/student-classes/add', '/admin/activity-logs', '/admin/activity-logs?from=2020-01-01&to=bad', '/account',
             ],
-            'lecturer' => ['/dashboard', '/account'],
+            'lecturer' => ['/lecturer'],
             'student' => ['/dashboard', '/account'],
             'company' => ['/account'],
         ];
@@ -324,7 +324,7 @@ class LoginModuleTest extends TestCase
 
         $this->_session = [];
         $this->tryLogin('aina@new.test', 'Secret123');
-        $this->assertRedirectEquals('/dashboard');
+        $this->assertRedirectEquals('/student');
     }
 
     public function testStudentRegisterErrors(): void
@@ -362,5 +362,100 @@ class LoginModuleTest extends TestCase
         $this->assertRedirect();
         $this->assertSame('active', $this->user('newstudent')->status);
         $this->assertFlashMessage('Approved Pending Student, but the email was not sent. Please tell them yourself.');
+    }
+
+    /**
+     * Ask for a link and return its code from the email.
+     */
+    private function askForLink(string $email): string
+    {
+        $this->post('/forgot-password', ['email' => $email]);
+        $this->assertRedirectContains('/login');
+        $messages = TestEmailTransport::getMessages();
+        preg_match('#/reset-password/([0-9a-f]{64})#', end($messages)->getBodyText(), $match);
+
+        return $match[1];
+    }
+
+    public function testForgotPassword(): void
+    {
+        $old = $this->user('student')->password;
+        $token = $this->askForLink(' Student@showcase.test');
+        $this->assertMailSentTo('student@showcase.test');
+        $saved = $this->fetchTable('PasswordResets')->find()->firstOrFail();
+        $this->assertNotSame($token, $saved->token_hash);
+
+        // A weak or different password keeps the link open.
+        $this->get("/reset-password/$token");
+        $this->assertResponseOk();
+        $this->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->post("/reset-password/$token", ['password' => 'short', 'password_confirm' => 'short']);
+        $this->assertResponseContains('Use at least 8 characters.');
+        $this->post("/reset-password/$token", ['password' => 'Newpass123', 'password_confirm' => 'Other123']);
+        $this->assertResponseContains('The two passwords are not the same.');
+        $this->post("/reset-password/$token", ['password' => ['x']]);
+        $this->assertResponseOk();
+        $this->assertSame($old, $this->user('student')->password);
+
+        // Extra fields cannot change anything else, and an old login lock is removed.
+        for ($i = 0; $i < 5; $i++) {
+            $this->tryLogin('student@showcase.test', 'wrong');
+        }
+        $good = ['password' => 'Newpass123', 'password_confirm' => 'Newpass123'];
+        $this->post("/reset-password/$token", $good + ['role' => 'admin', 'email' => 'x@x.test']);
+        $this->assertRedirectContains('/login');
+        $this->assertSame('student', $this->user('student')->role);
+
+        // The link works only once.
+        $this->post("/reset-password/$token", ['password' => 'Hacker123', 'password_confirm' => 'Hacker123']);
+        $this->assertRedirectContains('/forgot-password');
+        $this->tryLogin('student@showcase.test');
+        $this->assertResponseContains('Wrong email or password.');
+        $this->tryLogin('student@showcase.test', 'Newpass123');
+        $this->assertRedirectEquals('/student');
+    }
+
+    public function testForgotPasswordLinkExpiresAndNewestWins(): void
+    {
+        $Resets = $this->fetchTable('PasswordResets');
+        $first = $this->askForLink('student@showcase.test');
+        // Asking again at once sends nothing.
+        $this->post('/forgot-password', ['email' => 'student@showcase.test']);
+        $this->assertMailCount(1);
+
+        $Resets->updateAll(['created' => DateTime::now()->subMinutes(59)], []);
+        $this->get("/reset-password/$first");
+        $this->assertResponseOk();
+        $second = $this->askForLink('student@showcase.test');
+        $this->get("/reset-password/$first");
+        $this->assertRedirectContains('/forgot-password');
+
+        $Resets->updateAll(['created' => DateTime::now()->subMinutes(61)], []);
+        $this->get("/reset-password/$second");
+        $this->assertRedirectContains('/forgot-password');
+        foreach (['/reset-password', '/reset-password/abc'] as $bad) {
+            $this->get($bad);
+            $this->assertRedirectContains('/forgot-password');
+        }
+    }
+
+    public function testForgotPasswordDoesNotTellWhoHasAnAccount(): void
+    {
+        $message = 'If this email has an active account, a link is on its way. Check Spam too. No email? Ask the admin.';
+        foreach (['nobody@showcase.test', 'pending@showcase.test', 'student@showcase.test'] as $email) {
+            $this->post('/forgot-password', ['email' => $email]);
+            $this->assertFlashMessage($message);
+        }
+        $this->assertMailCount(1);
+        $this->post('/forgot-password', ['email' => ['x']]);
+        $this->assertResponseOk();
+    }
+
+    public function testBlockedUserCannotUseLink(): void
+    {
+        $token = $this->askForLink('student@showcase.test');
+        $this->fetchTable('Users')->updateAll(['status' => 'blocked'], ['email' => 'student@showcase.test']);
+        $this->get("/reset-password/$token");
+        $this->assertRedirectContains('/forgot-password');
     }
 }

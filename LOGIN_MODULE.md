@@ -72,6 +72,7 @@ They are only created when `debug` is on.
 - **Role detection:** there is one login page. After the password is checked, the `role` column in `users` decides the first page (`AuthComponent::HOME`).
 - **Passwords:** saved as a hash, never as plain text (`User::_setPassword`).
 - **Wrong password:** after 5 failed tries, that email is locked for 15 minutes on that connection.
+- **Forgot password:** `/forgot-password` emails a link with a random code. The link works once and expires after 60 minutes. Only a hash of the code is saved (`PasswordReset`).
 - **Access control:** every admin page extends `AdminController`, which only lets admins in.
 - **Registration:** students and companies register at `/register`. The account is `pending` until the admin clicks Approve.
 - **Email:** `AccountMailer` emails the user when the admin approves or rejects them. If the email fails, the approval is still saved and the admin sees a message.
@@ -85,12 +86,14 @@ They are only created when `debug` is on.
 - `companies` (user_id, name, registration_no, phone, address)
 - `activity_logs` (user_id, user_name, action, description, ip, created)
 - `login_attempts` (email, ip, created)
+- `password_resets` (user_id, token_hash, created)
 
 Relationships:
 - one class has many students (`users.class_id`)
 - one lecturer has many classes (`student_classes.lecturer_id`)
 - one company account has one company (`companies.user_id`)
 - one user has many activity logs (`activity_logs.user_id`)
+- one user has at most one open reset link (`password_resets.user_id`)
 
 `users.class_id` is checked by CakePHP (`UsersTable::buildRules`), not by a database foreign key.
 

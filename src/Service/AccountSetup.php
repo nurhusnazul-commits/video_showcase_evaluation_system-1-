@@ -170,6 +170,15 @@ class AccountSetup
                 ],
                 'foreign' => ['user_id' => ['users', 'setNull']],
             ],
+            'password_resets' => [
+                'columns' => [
+                    'user_id' => ['type' => 'integer', 'null' => false, 'unsigned' => true],
+                    'token_hash' => $string(64),
+                    'created' => $date,
+                ],
+                'unique' => ['token_hash'],
+                'foreign' => ['user_id' => ['users', 'cascade']],
+            ],
             'login_attempts' => [
                 'columns' => [
                     'email' => $string(150),
@@ -194,6 +203,13 @@ class AccountSetup
         $schema = new TableSchema($name);
         $schema->addColumn('id', ['type' => 'integer', 'null' => false, 'unsigned' => true, 'autoIncrement' => true]);
         foreach ($definition['columns'] as $column => $options) {
+            // A foreign key must have the same number type as the ID it points to.
+            // Databases made with the first version have signed IDs, newer ones unsigned.
+            if (isset($definition['foreign'][$column])) {
+                $target = $db->getSchemaCollection()
+                    ->describe($definition['foreign'][$column][0], ['forceRefresh' => true]);
+                $options['unsigned'] = $target->getColumn('id')['unsigned'] ?? false;
+            }
             $schema->addColumn($column, $options);
         }
         $schema->addConstraint('primary', ['type' => 'primary', 'columns' => ['id']]);

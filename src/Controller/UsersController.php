@@ -5,10 +5,11 @@ namespace App\Controller;
 
 use App\Model\Entity\User;
 use App\Service\AccountSetup;
+use App\Service\PasswordReset;
 use Cake\Http\Response;
 
 /**
- * Login, logout, student and company registration, and "My account".
+ * Login, logout, registration, "Forgot password" and "My account".
  */
 class UsersController extends AppController
 {
@@ -18,7 +19,8 @@ class UsersController extends AppController
     public function initialize(): void
     {
         parent::initialize();
-        if (in_array($this->request->getParam('action'), ['login', 'register', 'logout'], true)) {
+        $public = ['login', 'register', 'logout', 'forgotPassword', 'resetPassword'];
+        if (in_array($this->request->getParam('action'), $public, true)) {
             $this->usePortal('auth');
         } else {
             // Everything else here needs a login.
@@ -133,6 +135,83 @@ class UsersController extends AppController
         $user->status = 'pending';
 
         return $user;
+    }
+
+    /**
+     * "Forgot password": email a link for choosing a new password.
+     *
+     * @return \Cake\Http\Response|null
+     */
+    public function forgotPassword(): ?Response
+    {
+        $this->request->allowMethod(['get', 'post']);
+        (new AccountSetup())->run();
+        if (!$this->request->is('post')) {
+            return null;
+        }
+
+        $email = $this->request->getData('email');
+        if (!is_string($email) || trim($email) === '') {
+            $this->Flash->error('Please enter your email.');
+
+            return null;
+        }
+        $user = (new PasswordReset())->request($email);
+        if ($user) {
+            $this->Auth->record('reset_request', 'Asked for a password reset link', $user);
+        }
+        // The same message every time, so nobody can use this page to find out who has an account.
+        $this->Flash->success(
+            'If this email has an active account, a link is on its way. Check Spam too. No email? Ask the admin.',
+        );
+
+        return $this->redirect(['action' => 'login']);
+    }
+
+    /**
+     * Open the link from the email and choose a new password.
+     *
+     * @param string|null $token Secret code from the link.
+     * @return \Cake\Http\Response|null
+     */
+    public function resetPassword(?string $token = null): ?Response
+    {
+        $this->request->allowMethod(['get', 'post', 'put', 'patch']);
+        (new AccountSetup())->run();
+        // The address of this page is secret: do not keep it or tell it to other websites.
+        $this->response = $this->response->withDisabledCache()->withHeader('Referrer-Policy', 'no-referrer');
+
+        $resets = new PasswordReset();
+        $reset = $resets->find((string)$token);
+        if ($reset === null) {
+            $this->Flash->error('This link was already used or has expired. Please ask for a new one.');
+
+            return $this->redirect(['action' => 'forgotPassword']);
+        }
+
+        /** @var \App\Model\Entity\User $user */
+        $user = $reset->user;
+        if ($this->request->is(['post', 'put', 'patch'])) {
+            $this->fetchTable('Users')->patchEntity($user, [
+                'password' => $this->request->getData('password') ?? '',
+                'password_confirm' => $this->request->getData('password_confirm') ?? '',
+            ], ['validate' => 'password', 'fields' => ['password', 'password_confirm']]);
+            if (!$user->hasErrors()) {
+                if ($resets->finish($reset, $user)) {
+                    $this->Auth->record('password', 'Set a new password with a reset link', $user);
+                    $this->Flash->success('Your password has been changed. Please log in.');
+
+                    return $this->redirect(['action' => 'login']);
+                }
+                $this->Flash->error('This link was already used. Please ask for a new one.');
+
+                return $this->redirect(['action' => 'forgotPassword']);
+            }
+            $this->Flash->error('Password not changed. Please check the form.');
+        }
+        $this->set(compact('user'));
+
+        return null;
     }
 
     /**

@@ -11,5 +11,5 @@ $this->assign('title', 'Log in');
 <?= $this->Form->control('password', ['type' => 'password', 'label' => 'Password', 'required' => true, 'value' => '', 'autocomplete' => 'current-password']) ?>
 <button class="btn btn-primary w-100 mt-1">Log in</button>
 <?= $this->Form->end() ?>
-<p class="small text-secondary mt-3 mb-1">Forgot your password? Ask the admin to set a new one.</p>
+<p class="small mt-3 mb-1"><?= $this->Html->link('Forgot password?', ['action' => 'forgotPassword']) ?></p>
 <p class="small mb-0">No account yet? Register as a <?= $this->Html->link('student', ['action' => 'register']) ?> or <?= $this->Html->link('company', ['action' => 'register', '?' => ['type' => 'company']]) ?>.</p>

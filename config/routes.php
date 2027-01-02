@@ -67,6 +67,8 @@ return function (RouteBuilder $routes): void {
         $builder->connect('/register', ['controller' => 'Users', 'action' => 'register']);
         $builder->connect('/logout', ['controller' => 'Users', 'action' => 'logout']);
         $builder->connect('/account', ['controller' => 'Users', 'action' => 'account']);
+        $builder->connect('/forgot-password', ['controller' => 'Users', 'action' => 'forgotPassword']);
+        $builder->connect('/reset-password/*', ['controller' => 'Users', 'action' => 'resetPassword']);
 
         // Student Submission module
         $builder->connect('/student', [

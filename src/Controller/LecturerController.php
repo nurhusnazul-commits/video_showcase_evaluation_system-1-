@@ -43,7 +43,7 @@ class LecturerController extends AppController
             ->first();
 
         if (!$class) {
-            throw new NotFoundException('Kelas tidak dijumpai atau bukan milik anda.');
+            throw new NotFoundException('Class not found, or it is not yours.');
         }
 
         return $class;
@@ -58,12 +58,12 @@ class LecturerController extends AppController
             ->first();
 
         if (!$submission) {
-            throw new NotFoundException('Submission tidak dijumpai.');
+            throw new NotFoundException('Submission not found.');
         }
 
         $classId = $submission->student->class_id ?? null;
         if (!$classId) {
-            throw new ForbiddenException('Pelajar ini tidak mempunyai kelas.');
+            throw new ForbiddenException('This student has no class.');
         }
 
         $this->getOwnedClassOrFail((int)$classId);
@@ -369,7 +369,7 @@ class LecturerController extends AppController
         $submission = $this->getOwnedSubmissionOrFail($id);
 
         if (($submission->status ?? '') === 'Locked') {
-            $this->Flash->error('Projek ini telah dikunci (Locked) dan tidak boleh direview.');
+            $this->Flash->error('This project is locked and cannot be reviewed.');
             return $this->redirect(['action' => 'viewSubmission', $id]);
         }
 
@@ -377,12 +377,12 @@ class LecturerController extends AppController
         $comment = trim((string)$this->request->getData('comment'));
 
         if (!in_array($decision, ['approve', 'revise'], true)) {
-            $this->Flash->error('Keputusan review tidak sah.');
+            $this->Flash->error('Invalid review decision.');
             return $this->redirect(['action' => 'viewSubmission', $id]);
         }
 
         if ($decision === 'revise' && $comment === '') {
-            $this->Flash->error('Sila tulis komen mengapa pembetulan diperlukan.');
+            $this->Flash->error('Please write why a correction is needed.');
             return $this->redirect(['action' => 'viewSubmission', $id]);
         }
 
@@ -397,7 +397,7 @@ class LecturerController extends AppController
         ]);
 
         if ($review->hasErrors()) {
-            $this->Flash->error('Gagal menyimpan review.');
+            $this->Flash->error('Review not saved.');
             return $this->redirect(['action' => 'viewSubmission', $id]);
         }
 
@@ -407,12 +407,12 @@ class LecturerController extends AppController
             $submission->status = 'Approved';
             $submission->lecturer_comment = $comment !== '' ? $comment : $submission->lecturer_comment;
             $this->recordActivity('review', "Approved submission #{$submission->id}");
-            $this->Flash->success('Projek telah diluluskan (Approved).');
+            $this->Flash->success('Project approved.');
         } else {
             $submission->status = 'Needs Correction';
             $submission->lecturer_comment = $comment;
             $this->recordActivity('review', "Requested correction for submission #{$submission->id}");
-            $this->Flash->success('Permintaan pembetulan dihantar (Needs Correction).');
+            $this->Flash->success('Correction request sent.');
         }
 
         // Create and email the appreciation letter after approval.
@@ -446,12 +446,12 @@ class LecturerController extends AppController
         $Submissions = $this->fetchTable('StudentSubmissions');
 
         if (($submission->status ?? '') === 'Locked') {
-            $this->Flash->error('Projek telah pun dikunci.');
+            $this->Flash->error('This project is already locked.');
             return $this->redirect(['action' => 'viewSubmission', $id]);
         }
 
         if (($submission->status ?? '') !== 'Approved') {
-            $this->Flash->error('Hanya projek berstatus Approved boleh dikunci.');
+            $this->Flash->error('Only approved projects can be locked.');
             return $this->redirect(['action' => 'viewSubmission', $id]);
         }
 
@@ -468,7 +468,7 @@ class LecturerController extends AppController
         );
 
         $this->recordActivity('lock', "Locked submission #{$submission->id}");
-        $this->Flash->success('Projek berjaya dikunci (Locked).');
+        $this->Flash->success('Project locked.');
 
         return $this->redirect(['action' => 'viewSubmission', $id]);
     }
@@ -483,14 +483,14 @@ class LecturerController extends AppController
         $submission = $this->getOwnedSubmissionOrFail($id);
 
         if (($submission->status ?? '') === 'Locked') {
-            $this->Flash->error('Projek telah dikunci. Komen tidak dibenarkan.');
+            $this->Flash->error('This project is locked. Comments are not allowed.');
             return $this->redirect(['action' => 'viewSubmission', $id]);
         }
 
         $commentText = trim((string)$this->request->getData('comment'));
 
         if ($commentText === '') {
-            $this->Flash->error('Komen tidak boleh kosong.');
+            $this->Flash->error('Please write a comment.');
             return $this->redirect(['action' => 'viewSubmission', $id]);
         }
 
@@ -504,9 +504,9 @@ class LecturerController extends AppController
         if (!$entity->hasErrors()) {
             $Comments->save($entity);
             $this->recordActivity('comment', "Commented on submission #{$submission->id}");
-            $this->Flash->success('Komen berjaya ditambah.');
+            $this->Flash->success('Comment added.');
         } else {
-            $this->Flash->error('Gagal menyimpan komen.');
+            $this->Flash->error('Comment not saved.');
         }
 
         return $this->redirect(['action' => 'viewSubmission', $id]);
@@ -525,23 +525,23 @@ class LecturerController extends AppController
             ->first();
 
         if (!$comment) {
-            throw new NotFoundException('Komen tidak dijumpai.');
+            throw new NotFoundException('Comment not found.');
         }
 
         $submission = $this->getOwnedSubmissionOrFail((int)$comment->submission_id);
 
         if (($submission->status ?? '') === 'Locked') {
-            $this->Flash->error('Projek telah dikunci.');
+            $this->Flash->error('This project is locked.');
             return $this->redirect(['action' => 'viewSubmission', $submission->id]);
         }
 
         if ((int)$comment->lecturer_id !== (int)$this->Auth->user()->id) {
-            throw new ForbiddenException('Anda hanya boleh memadam komen anda sendiri.');
+            throw new ForbiddenException('You can only delete your own comments.');
         }
 
         $Comments->delete($comment);
         $this->recordActivity('comment', "Deleted comment #{$id}");
-        $this->Flash->success('Komen berjaya dipadam.');
+        $this->Flash->success('Comment deleted.');
 
         return $this->redirect(['action' => 'viewSubmission', $submission->id]);
     }

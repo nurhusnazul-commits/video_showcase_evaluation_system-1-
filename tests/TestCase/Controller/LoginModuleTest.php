@@ -476,4 +476,19 @@ class LoginModuleTest extends TestCase
         $this->get('/admin/users/export-pdf');
         $this->assertRedirect();
     }
+
+    public function testExportActivityLogPdf(): void
+    {
+        $this->tryLogin('student@showcase.test');
+        foreach (['', '?action=login&from=2026-01-01&to=2099-01-01', '?q=nothing-here', '?from=bad'] as $query) {
+            $this->loginAs('admin');
+            $this->get('/admin/activity-logs/export-pdf' . $query);
+            $this->assertResponseOk($query);
+            $this->assertContentType('application/pdf');
+            $this->assertStringStartsWith('%PDF-', (string)$this->_response->getBody());
+        }
+        $this->loginAs('lecturer');
+        $this->get('/admin/activity-logs/export-pdf');
+        $this->assertRedirect();
+    }
 }

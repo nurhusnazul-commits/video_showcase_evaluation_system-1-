@@ -169,7 +169,12 @@ $isAccountActive = ($controller === 'Lecturer' && $action === 'account');
     <div class="lp-sidebar-footer">
         <div class="lp-user-name"><?= h($authUser->name ?? 'Lecturer') ?></div>
         <div class="lp-user-role"><?= h($authUser->role ?? 'lecturer') ?></div>
-        <a href="<?= $this->Url->build('/logout') ?>" class="lp-logout">Log out</a>
+        <?= $this->Form->create(null, [
+            'url' => ['prefix' => false, 'controller' => 'Users', 'action' => 'logout'],
+            'method' => 'post'
+        ]) ?>
+        <button type="submit" class="lp-logout">Log out</button>
+        <?= $this->Form->end() ?>
     </div>
 </aside>
 

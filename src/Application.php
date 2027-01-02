@@ -53,6 +53,7 @@ class Application extends BaseApplication
         FactoryLocator::add('Table', (new TableLocator())->allowFallbackClass(false));
 
         if (Configure::read('debug')) {
+            (new \App\Service\AccountSetup())->run();
             (new \App\Service\SubmissionSetup())->run();
             (new \App\Service\StudentChangeRequestSetup())->run();
         }

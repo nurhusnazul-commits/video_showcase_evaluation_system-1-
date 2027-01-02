@@ -27,7 +27,7 @@ class ActivityLogsController extends AdminController
         $query = $Logs->find();
         if ($filters['q'] !== '') {
             $like = $this->like($filters['q']);
-            $query->where(['OR' => ['user_name LIKE' => $like, 'description LIKE' => $like, 'ip_address LIKE' => $like]]);
+            $query->where(['OR' => ['user_name LIKE' => $like, 'description LIKE' => $like, 'ip LIKE' => $like]]);
         }
         if ($filters['action'] !== '') {
             $query->where(['action' => $filters['action']]);

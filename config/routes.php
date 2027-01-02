@@ -69,9 +69,9 @@ return function (RouteBuilder $routes): void {
         $builder->connect('/account', ['controller' => 'Users', 'action' => 'account']);
 
         // Student Submission module
-        $builder->connect('/student-submissions', [
-            'controller' => 'StudentSubmissions',
-            'action' => 'index'
+        $builder->connect('/student', [
+             'controller' => 'Dashboard',
+             'action' => 'index'
        ]);
 
         $builder->connect('/student-submissions/add', [

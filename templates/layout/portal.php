@@ -53,8 +53,12 @@ $brand = ['prefix' => false, 'controller' => 'Projects', 'action' => 'index'];
         <div class="who">
             <div class="fw-bold"><?= h($authUser->name) ?></div>
             <small><?= h(ucfirst($authUser->role)) ?></small>
-            <?= $this->Form->create(null, ['url' => ['prefix' => false, 'controller' => 'Users', 'action' => 'logout'], 'class' => 'mt-2']) ?>
-            <button class="btn btn-sm btn-outline-light">Log out</button>
+            <?= $this->Form->create(null, [
+                'url' => ['prefix' => false, 'controller' => 'Users', 'action' => 'logout'],
+                'class' => 'mt-2',
+                'type' => 'post'
+            ]) ?>
+            <button type="submit" class="btn btn-sm btn-outline-light">Log out</button>
             <?= $this->Form->end() ?>
         </div>
     </div>

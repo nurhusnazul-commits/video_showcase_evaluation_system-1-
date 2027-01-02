@@ -29,12 +29,42 @@
         </div>
 
         <div class="mb-3">
+            <?= $this->Form->control('category', [
+                'type' => 'select',
+                'label' => 'Project Category',
+                'class' => 'form-select',
+                'empty' => 'Select Project Category',
+                'options' => [
+                    'Website Development' => 'Website Development',
+                    'Mobile Application' => 'Mobile Application',
+                    'Information System' => 'Information System',
+                    'Multimedia' => 'Multimedia',
+                    'Database Management' => 'Database Management',
+                    'Other' => 'Other'
+                ],
+                'required' => true
+            ]) ?>
+        </div>
+
+        <div class="mb-3">
             <?= $this->Form->control('video_file', [
                 'type' => 'file',
                 'label' => 'Upload Project Video',
                 'class' => 'form-control',
                 'accept' => 'video/*'
             ]) ?>
+        </div>
+
+        <div class="mb-3">
+            <?= $this->Form->control('video_url', [
+                'type' => 'url',
+                'label' => 'OR Enter Project Video URL',
+                'class' => 'form-control',
+                'placeholder' => 'https://www.youtube.com/...',
+            ]) ?>
+            <small class="text-muted">
+                Paste your YouTube or Google Drive video link.
+            </small>
         </div>
 
         <div class="mb-3">

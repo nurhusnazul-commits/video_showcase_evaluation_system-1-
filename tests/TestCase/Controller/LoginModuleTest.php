@@ -491,4 +491,33 @@ class LoginModuleTest extends TestCase
         $this->get('/admin/activity-logs/export-pdf');
         $this->assertRedirect();
     }
+
+    public function testDashboardCharts(): void
+    {
+        $Users = $this->fetchTable('Users');
+        // 1 Jan 00:30 in Malaysia is still 31 Dec in UTC. It must count as January.
+        DateTime::setTestNow(new DateTime('2027-01-15 04:00:00', 'UTC'));
+        $Users->updateAll(['created' => '2026-08-10 00:00:00'], []);
+        $Users->updateAll(['created' => '2026-12-31 16:30:00'], ['role' => 'student']);
+        $Users->updateAll(['created' => '2026-07-01 00:00:00'], ['role' => 'company']);
+        $students = $Users->find()->where(['role' => 'student'])->count();
+        $active = $Users->find()->where(['role' => 'student', 'status' => 'active', 'class_id' => 1])->count();
+        $others = $Users->find()->where(['role IN' => ['admin', 'lecturer']])->count();
+        $this->loginAs('admin');
+        $this->get('/admin');
+        DateTime::setTestNow(null);
+        $this->assertResponseOk();
+        $this->assertSame(
+            ['Aug 2026' => $others, 'Sep 2026' => 0, 'Oct 2026' => 0, 'Nov 2026' => 0, 'Dec 2026' => 0, 'Jan 2027' => $students],
+            $this->viewVariable('months'),
+        );
+        $this->assertSame(['id' => 1, 'name' => 'CDIM2625A', 'total' => $active], $this->viewVariable('classes')[0]);
+
+        // No classes and no new accounts must not break the page.
+        $Users->updateAll(['created' => null, 'class_id' => null], []);
+        $this->fetchTable('StudentClasses')->deleteAll([]);
+        $this->loginAs('admin');
+        $this->get('/admin');
+        $this->assertResponseContains('No classes yet.');
+    }
 }

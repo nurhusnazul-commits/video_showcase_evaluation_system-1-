@@ -85,3 +85,19 @@ a.stat:hover { outline: 2px solid var(--teal); }
 .pw button { position: absolute; right: 6px; bottom: 6px; border: 0; background: none; color: var(--teal); font-size: .85rem; font-weight: 700; padding: 6px 8px; border-radius: 8px; }
 .table-responsive { position: relative; }
 @media (max-width: 991px) { .table { min-width: 720px; } }
+
+/* Dashboard charts: plain HTML and CSS, so they also work without internet */
+.columns, .bars { list-style: none; margin: 14px 0 0; padding: 0; }
+.columns .value, .bars .value { font-weight: 700; font-variant-numeric: tabular-nums; }
+.columns .bar, .bars .bar { display: block; background: var(--teal); }
+.columns li:hover .bar, .bars li:hover .bar { background: var(--teal-dark); }
+.columns { display: flex; gap: 8px; height: 220px; }
+.columns li { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.columns .plot { flex: 1; min-height: 0; padding-top: 24px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.columns .value { margin-top: -24px; line-height: 24px; }
+.columns .bar { width: 28px; max-width: 70%; border-radius: 4px 4px 0 0; flex-shrink: 0; }
+.columns .name { border-top: 1px solid #b8c0cf; padding-top: 6px; font-size: .78rem; color: var(--muted); text-align: center; }
+.bars li { display: grid; grid-template-columns: minmax(80px, 30%) 1fr 32px; align-items: center; gap: 10px; padding: 5px 0; }
+.bars .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bars .track { border-left: 1px solid #b8c0cf; }
+.bars .bar { height: 16px; border-radius: 0 4px 4px 0; }

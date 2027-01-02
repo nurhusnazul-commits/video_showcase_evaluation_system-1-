@@ -15,10 +15,27 @@ use Cake\ORM\Query\SelectQuery;
 class ProjectsController extends AppController
 {
     public function initialize(): void
-    {
-        parent::initialize();
-        (new ExploreSetup())->run();
+{
+    parent::initialize();
+    (new ExploreSetup())->run();
+}
+public function beforeFilter(EventInterface $event): void
+{
+    parent::beforeFilter($event);
+
+    $user = $this->request->getAttribute('identity');
+
+    if ($user && $user->get('role') === 'student') {
+        $this->Flash->error('You are not allowed to access this page.');
+
+        $this->redirect([
+            'prefix' => false,
+            'controller' => 'Dashboard',
+            'action' => 'index'
+        ]);
+        return;
     }
+}
 
     public function beforeRender(EventInterface $event): void
     {

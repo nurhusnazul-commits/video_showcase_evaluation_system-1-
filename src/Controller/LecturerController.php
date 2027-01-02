@@ -13,7 +13,7 @@ class LecturerController extends AppController
 {
     protected ?array $allowedRoles = ['lecturer'];
 
-        public function initialize(): void
+    public function initialize(): void
     {
         parent::initialize();
         $this->usePortal('lecturer_portal');
@@ -78,7 +78,7 @@ class LecturerController extends AppController
     }
 
     /**
-     * 1) Lecturer Dashboard — senarai kelas + filter macam Explore Projects.
+     * 1) Lecturer Dashboard — senarai kelas + filter + pending queue.
      */
     public function index(): void
     {
@@ -190,6 +190,9 @@ class LecturerController extends AppController
             if ($reviewStatus === 'all_reviewed' && $pendingTotal > 0) {
                 continue;
             }
+            if ($reviewStatus === 'locked' && $locked === 0) {
+                continue;
+            }
 
             $filtered[] = $class;
         }
@@ -212,11 +215,50 @@ class LecturerController extends AppController
 
         $classes = $filtered;
 
-        $this->set(compact('classes', 'classStats', 'programmes', 'q', 'programme', 'reviewStatus', 'sort'));
+        $classNames = [];
+        foreach ($allClasses as $c) {
+            $classNames[$c->id] = $c->name;
+        }
+
+        $allStudentIds = $Users->find()
+            ->select(['id'])
+            ->where([
+                'Users.role' => 'student',
+                'Users.class_id IN' => array_keys($classNames) ?: [0],
+            ])
+            ->all()
+            ->extract('id')
+            ->toList();
+
+        $pendingQueue = [];
+        if (!empty($allStudentIds)) {
+            $pendingQueue = $Submissions->find()
+                ->contain(['Students'])
+                ->where([
+                    'StudentSubmissions.student_id IN' => $allStudentIds,
+                    'StudentSubmissions.status IN' => ['Pending', 'Needs Correction'],
+                ])
+                ->orderBy(['StudentSubmissions.created' => 'DESC'])
+                ->limit(5)
+                ->all()
+                ->toList();
+        }
+
+        $this->set(compact(
+            'classes',
+            'classStats',
+            'programmes',
+            'q',
+            'programme',
+            'reviewStatus',
+            'sort',
+            'pendingQueue',
+            'classNames'
+        ));
     }
 
     /**
-     * 2) Senarai submission ikut kelas + carian & filter status.
+     * 2) Senarai submission ikut kelas + carian & filter status + category.
      */
     public function classSubmissions(int $classId): void
     {
@@ -237,6 +279,24 @@ class LecturerController extends AppController
 
         $q = trim((string)$this->request->getQuery('q', ''));
         $status = trim((string)$this->request->getQuery('status', ''));
+        $category = trim((string)$this->request->getQuery('category', ''));
+
+        $categories = [];
+        if (!empty($studentIds)) {
+            $catRows = $Submissions->find()
+                ->select(['category'])
+                ->distinct(['category'])
+                ->where([
+                    'StudentSubmissions.student_id IN' => $studentIds,
+                    'StudentSubmissions.category IS NOT' => null,
+                    'StudentSubmissions.category !=' => '',
+                ])
+                ->orderBy(['StudentSubmissions.category' => 'ASC'])
+                ->all();
+            foreach ($catRows as $row) {
+                $categories[] = $row->category;
+            }
+        }
 
         $query = $Submissions->find()
             ->contain(['Students'])
@@ -247,6 +307,7 @@ class LecturerController extends AppController
             $query->where(function ($exp) use ($q) {
                 return $exp->or([
                     'StudentSubmissions.title LIKE' => "%{$q}%",
+                    'StudentSubmissions.category LIKE' => "%{$q}%",
                     'Students.name LIKE' => "%{$q}%",
                 ]);
             });
@@ -256,9 +317,13 @@ class LecturerController extends AppController
             $query->where(['StudentSubmissions.status' => $status]);
         }
 
+        if ($category !== '') {
+            $query->where(['StudentSubmissions.category' => $category]);
+        }
+
         $submissions = $query->all();
 
-        $this->set(compact('class', 'submissions', 'q', 'status'));
+        $this->set(compact('class', 'submissions', 'q', 'status', 'category', 'categories'));
     }
 
     /**
@@ -464,8 +529,157 @@ class LecturerController extends AppController
 
         return $this->redirect(['action' => 'viewSubmission', $submission->id]);
     }
+
     /**
-     * 9) My Account — kekal dalam Lecturer Portal layout.
+     * 8) Student Roster — pantau semua pelajar dalam kelas lecturer ini.
+     */
+    public function roster(): void
+    {
+        $lecturerId = (int)$this->Auth->user()->id;
+        $Classes = $this->fetchTable('StudentClasses');
+        $Users = $this->fetchTable('Users');
+        $Submissions = $this->fetchTable('StudentSubmissions');
+
+        $classes = $Classes->find()
+            ->where(['StudentClasses.lecturer_id' => $lecturerId])
+            ->orderBy(['StudentClasses.name' => 'ASC'])
+            ->all()
+            ->toList();
+
+        $classMap = [];
+        foreach ($classes as $c) {
+            $classMap[$c->id] = $c;
+        }
+        $classIds = array_keys($classMap);
+
+        $students = [];
+        if (!empty($classIds)) {
+            $students = $Users->find()
+                ->where([
+                    'Users.role' => 'student',
+                    'Users.class_id IN' => $classIds,
+                ])
+                ->orderBy(['Users.class_id' => 'ASC', 'Users.name' => 'ASC'])
+                ->all()
+                ->toList();
+        }
+
+        $studentIds = array_map(fn($s) => $s->id, $students);
+        $subsByStudent = [];
+        if (!empty($studentIds)) {
+            $subs = $Submissions->find()
+                ->where(['StudentSubmissions.student_id IN' => $studentIds])
+                ->orderBy(['StudentSubmissions.created' => 'DESC'])
+                ->all()
+                ->toList();
+            foreach ($subs as $s) {
+                $subsByStudent[$s->student_id][] = $s;
+            }
+        }
+
+        $rosterStats = [];
+        foreach ($students as $stu) {
+            $list = $subsByStudent[$stu->id] ?? [];
+            $counts = [
+                'total' => count($list),
+                'pending' => 0,
+                'needs_correction' => 0,
+                'approved' => 0,
+                'locked' => 0,
+                'latest' => null,
+            ];
+            foreach ($list as $s) {
+                if ($counts['latest'] === null) {
+                    $counts['latest'] = $s;
+                }
+                $st = $s->status ?? 'Pending';
+                if ($st === 'Pending') {
+                    $counts['pending']++;
+                } elseif ($st === 'Needs Correction') {
+                    $counts['needs_correction']++;
+                } elseif ($st === 'Approved') {
+                    $counts['approved']++;
+                } elseif ($st === 'Locked') {
+                    $counts['locked']++;
+                }
+            }
+            $rosterStats[$stu->id] = $counts;
+        }
+
+        $this->set(compact('classes', 'classMap', 'students', 'rosterStats'));
+    }
+
+    /**
+     * 9) Reports & Export PDF — ringkasan setiap kelas.
+     */
+    public function reports(): void
+    {
+        $lecturerId = (int)$this->Auth->user()->id;
+        $Users = $this->fetchTable('Users');
+        $Submissions = $this->fetchTable('StudentSubmissions');
+
+        $classes = $this->fetchTable('StudentClasses')
+            ->find()
+            ->where(['StudentClasses.lecturer_id' => $lecturerId])
+            ->orderBy(['StudentClasses.name' => 'ASC'])
+            ->all()
+            ->toList();
+
+        $classStats = [];
+        foreach ($classes as $class) {
+            $studentIds = $Users->find()
+                ->select(['id'])
+                ->where([
+                    'Users.class_id' => $class->id,
+                    'Users.role' => 'student',
+                ])
+                ->all()
+                ->extract('id')
+                ->toList();
+
+            $total = 0;
+            $pending = 0;
+            $needsCorrection = 0;
+            $approved = 0;
+            $locked = 0;
+
+            if (!empty($studentIds)) {
+                $subs = $Submissions->find()
+                    ->where(['StudentSubmissions.student_id IN' => $studentIds])
+                    ->all()
+                    ->toList();
+
+                $total = count($subs);
+                foreach ($subs as $s) {
+                    $st = $s->status ?? 'Pending';
+                    if ($st === 'Pending') {
+                        $pending++;
+                    } elseif ($st === 'Needs Correction') {
+                        $needsCorrection++;
+                    } elseif ($st === 'Approved') {
+                        $approved++;
+                    } elseif ($st === 'Locked') {
+                        $locked++;
+                    }
+                }
+            }
+
+            $classStats[$class->id] = [
+                'students' => count($studentIds),
+                'submissions' => $total,
+                'pending' => $pending,
+                'needs_correction' => $needsCorrection,
+                'pending_total' => $pending + $needsCorrection,
+                'approved' => $approved,
+                'locked' => $locked,
+            ];
+        }
+
+        $this->set(compact('classes', 'classStats'));
+    }
+
+    /**
+     * 10) My Account — kekal dalam Lecturer Portal layout.
      */
     public function account(): ?Response
     {
@@ -490,7 +704,7 @@ class LecturerController extends AppController
             } elseif ($new !== $confirm) {
                 $this->Flash->error('New password and confirmation do not match.');
             } else {
-                $entity->password = $new; // User::_setPassword akan hash password
+                $entity->password = $new;
                 if ($Users->save($entity)) {
                     $this->Flash->success('Password changed successfully.');
                     return $this->redirect(['action' => 'account']);
@@ -502,8 +716,9 @@ class LecturerController extends AppController
         $this->set(compact('entity'));
         return null;
     }
+
     /**
-     * 8) Export laporan kelas ke PDF (print-ready Chrome).
+     * 11) Export laporan kelas ke PDF (print-ready Chrome).
      */
     public function exportPdf(int $classId): void
     {
@@ -532,4 +747,3 @@ class LecturerController extends AppController
         $this->set(compact('class', 'submissions'));
     }
 }
-    

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Service\LetterService;
 use App\Service\LecturerSetup;
 use Cake\Event\EventInterface;
 use Cake\Http\Exception\ForbiddenException;
@@ -414,7 +415,22 @@ class LecturerController extends AppController
             $this->Flash->success('Permintaan pembetulan dihantar (Needs Correction).');
         }
 
-        $Submissions->save($submission);
+        // Create and email the appreciation letter after approval.
+        if ($Submissions->save($submission) && $decision === 'approve') {
+            try {
+                $letters = new LetterService();
+                $letter = $letters->issue($submission);
+                if ($letters->notify($letter, $submission)) {
+                    $this->Flash->success("Letter {$letter->ref_no} has been emailed to the student.");
+                } else {
+                    $this->Flash->error("Letter {$letter->ref_no} was created, but the email could not be sent.");
+                }
+                $this->recordActivity('letter', "Issued letter {$letter->ref_no}");
+            } catch (\Throwable $error) {
+                \Cake\Log\Log::error('Letter not created: ' . $error->getMessage());
+                $this->Flash->error('The project was approved, but the letter could not be created.');
+            }
+        }
 
         return $this->redirect(['action' => 'viewSubmission', $id]);
     }

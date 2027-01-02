@@ -28,6 +28,9 @@ if ($authUser->role === 'admin') {
 if ($authUser->role === 'company') {
     $menu[] = ['Explore projects', ['prefix' => false, 'controller' => 'Projects', 'action' => 'index'], false];
 }
+if ($authUser->role !== 'company') {
+    $menu[] = ['Appreciation Letters', ['prefix' => false, 'controller' => 'Letters', 'action' => 'index'], $controller === 'Letters'];
+}
 $menu[] = ['My account', ['prefix' => false, 'controller' => 'Users', 'action' => 'account'], $this->request->getParam('action') === 'account'];
 $brand = ['prefix' => false, 'controller' => 'Projects', 'action' => 'index'];
 ?>

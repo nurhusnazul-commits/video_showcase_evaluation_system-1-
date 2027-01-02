@@ -28,7 +28,8 @@
                     <tr>
                         <th>Project Title</th>
                         <th>Category</th>
-                        <th>Video URL</th>
+                        <th>Video</th>
+                        <th>Assignment</th>
                         <th>Status</th>
                         <th>Lecturer Comment</th>
                         <th>Submitted Date</th>
@@ -50,10 +51,28 @@
                                     <a href="<?= h($submission->video_url) ?>"
                                        target="_blank"
                                        rel="noopener noreferrer">
-                                        View Video
+                                        View Video URL
+                                    </a>
+                                <?php elseif (!empty($submission->video_file)): ?>
+                                    <a href="<?= h($this->Url->build('/' . $submission->video_file)) ?>"
+                                       target="_blank"
+                                       rel="noopener noreferrer">
+                                        View Uploaded Video
                                     </a>
                                 <?php else: ?>
-                                    <?= h('No video URL') ?>
+                                    <span class="text-muted">No video</span>
+                                <?php endif; ?>
+                            </td>
+
+                            <td>
+                                <?php if (!empty($submission->document_file)): ?>
+                                    <a href="<?= h($this->Url->build('/' . $submission->document_file)) ?>"
+                                       target="_blank"
+                                       rel="noopener noreferrer">
+                                        View Document
+                                    </a>
+                                <?php else: ?>
+                                    <span class="text-muted">No document</span>
                                 <?php endif; ?>
                             </td>
 

@@ -100,6 +100,20 @@
                                     ],
                                     ['class' => 'btn btn-sm btn-outline-primary']
                                 ) ?>
+
+                                <?php if (in_array($submission->id, $published)): ?>
+                                    <?= $this->Form->postLink(
+                                        'Remove from Explore',
+                                        ['action' => 'unpublish', $submission->id],
+                                        ['class' => 'btn btn-sm btn-outline-danger mt-1']
+                                    ) ?>
+                                <?php elseif (in_array($submission->status, ['Approved', 'Locked'])): ?>
+                                    <?= $this->Html->link(
+                                        'Publish to Explore',
+                                        ['action' => 'publish', $submission->id],
+                                        ['class' => 'btn btn-sm btn-success mt-1']
+                                    ) ?>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>

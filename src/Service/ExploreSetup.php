@@ -92,7 +92,7 @@ class ExploreSetup
         /** @var \Cake\Database\Connection $db */
         $db = ConnectionManager::get('default');
         $columns = $db->getSchemaCollection()->describe('explore_projects', ['forceRefresh' => true])->columns();
-        $new = ['student' => 'VARCHAR(150)', 'class_name' => 'VARCHAR(50)', 'about' => 'TEXT', 'features' => 'TEXT'];
+        $new = ['student' => 'VARCHAR(150)', 'class_name' => 'VARCHAR(50)', 'about' => 'TEXT', 'features' => 'TEXT', 'submission_id' => 'INT'];
         $missing = array_diff_key($new, array_flip($columns));
         foreach ($missing as $column => $type) {
             $db->execute("ALTER TABLE explore_projects ADD COLUMN $column $type");

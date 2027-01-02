@@ -54,7 +54,14 @@ class ProjectsController extends AppController
 
     public function view(?string $id = null): void
     {
-        $this->set('project', $this->published()->where(['id' => $id])->firstOrFail());
+        $project = $this->published()->where(['id' => $id])->firstOrFail();
+        // A student's own project keeps its video (uploaded file or link) with the submission.
+        $video = $project->video;
+        if ($project->submission_id) {
+            $submission = $this->fetchTable('StudentSubmissions')->get($project->submission_id);
+            $video = $submission->video_url ?: $submission->video_file;
+        }
+        $this->set(compact('project', 'video'));
         $type = $this->request->getQuery('type');
         $this->set('type', in_array($type, ['contract', 'demo'], true) ? $type : 'internship');
         $this->set('back', $this->request->getSession()->read('LastList') ?: ['action' => 'index']);
@@ -95,7 +102,14 @@ class ProjectsController extends AppController
 
     private function published(): SelectQuery
     {
-        return $this->fetchTable('Projects')->find()->where(['is_published' => true]);
+        // A student's project shows only while the lecturer's approval still stands.
+        $approved = $this->fetchTable('StudentSubmissions')->find()
+            ->select(['id'])->where(['status IN' => ['Approved', 'Locked']]);
+
+        return $this->fetchTable('Projects')->find()->where([
+            'is_published' => true,
+            'OR' => ['submission_id IS' => null, 'submission_id IN' => $approved],
+        ]);
     }
 
     private function listing(bool $onlyBookmarks): void

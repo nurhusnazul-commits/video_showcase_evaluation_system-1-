@@ -160,7 +160,7 @@ $totalShown = count($submissions);
                         <?php endif; ?>
                     </td>
                     <td><span class="badge <?= $badge ?>"><?= h($s->status ?? 'Pending') ?></span></td>
-                    <td><?= $s->created ? h($s->created->format('d M Y H:i')) : '-' ?></td>
+                    <td><?= $s->created ? h($s->created->setTimezone('Asia/Kuala_Lumpur')->format('d M Y H:i')) : '-' ?></td>
                     <td class="pe-4 text-end">
                         <?= $this->Html->link(
                             'Review',

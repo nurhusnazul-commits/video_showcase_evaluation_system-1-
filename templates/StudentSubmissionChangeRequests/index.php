@@ -41,7 +41,7 @@
                             </td>
 
                             <td>
-                                <?= h($item->created?->format('d/m/Y')) ?>
+                                <?= h($item->created?->setTimezone('Asia/Kuala_Lumpur')->format('d/m/Y')) ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>

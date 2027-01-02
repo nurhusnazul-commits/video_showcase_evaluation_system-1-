@@ -105,7 +105,7 @@
                             </td>
 
                             <td>
-                                <?= h($submission->created?->format('d M Y')) ?>
+                                <?= h($submission->created?->setTimezone('Asia/Kuala_Lumpur')->format('d M Y')) ?>
                             </td>
 
                             <td>

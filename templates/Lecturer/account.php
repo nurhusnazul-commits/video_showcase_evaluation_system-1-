@@ -44,7 +44,7 @@
                         <div class="p-3 bg-light rounded-3">
                             <small class="text-muted d-block">Last login</small>
                             <strong>
-                                <?= $entity->last_login ? h($entity->last_login->format('d M Y, g:i A')) : '-' ?>
+                                <?= $entity->last_login ? h($entity->last_login->setTimezone('Asia/Kuala_Lumpur')->format('d M Y, g:i A')) : '-' ?>
                             </strong>
                         </div>
                     </div>

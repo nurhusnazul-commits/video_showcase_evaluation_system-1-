@@ -151,7 +151,7 @@ $badge = match ($status) {
                 <div class="d-flex align-items-center gap-2 mb-1">
                     <strong><?= h($r->lecturer->name ?? 'Lecturer') ?></strong>
                     <span class="badge bg-info text-dark"><?= h($r->decision) ?></span>
-                    <small class="text-muted"><?= $r->created ? h($r->created->format('d M Y H:i')) : '' ?></small>
+                    <small class="text-muted"><?= $r->created ? h($r->created->setTimezone('Asia/Kuala_Lumpur')->format('d M Y H:i')) : '' ?></small>
                 </div>
                 <p class="mb-0"><?= nl2br(h($r->comment ?? '')) ?></p>
             </div>
@@ -170,7 +170,7 @@ $badge = match ($status) {
             <div class="border-bottom pb-3 mb-3 d-flex justify-content-between align-items-start gap-2">
                 <div>
                     <strong><?= h($c->lecturer->name ?? 'Lecturer') ?></strong>
-                    <small class="text-muted ms-1"><?= $c->created ? h($c->created->format('d M Y H:i')) : '' ?></small>
+                    <small class="text-muted ms-1"><?= $c->created ? h($c->created->setTimezone('Asia/Kuala_Lumpur')->format('d M Y H:i')) : '' ?></small>
                     <p class="mb-0 mt-1"><?= nl2br(h($c->comment)) ?></p>
                 </div>
 

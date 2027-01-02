@@ -27,7 +27,7 @@
     </div>
 
     <h2><?= h($class->name) ?> (<?= h($class->programme) ?>)</h2>
-    <p class="text-muted">Submission Report — Generated: <?= date('d M Y H:i') ?></p>
+    <p class="text-muted">Submission Report — Generated: <?= (new \Cake\I18n\DateTime('now', 'Asia/Kuala_Lumpur'))->format('d M Y H:i') ?></p>
 
     <table class="table table-bordered table-sm">
         <thead class="table-light">
@@ -67,7 +67,7 @@
                     </td>
                     <td><?= h($s->status ?? '-') ?></td>
                     <td><?= h($s->lecturer_comment ?? '-') ?></td>
-                    <td><?= $s->created ? h($s->created->format('d M Y')) : '-' ?></td>
+                    <td><?= $s->created ? h($s->created->setTimezone('Asia/Kuala_Lumpur')->format('d M Y')) : '-' ?></td>
                 </tr>
             <?php endforeach; ?>
 

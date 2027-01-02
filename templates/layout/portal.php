@@ -25,7 +25,7 @@ if ($authUser->role === 'admin') {
     $menu[] = ['My Submissions', ['prefix' => false, 'controller' => 'StudentSubmissions', 'action' => 'index'], $controller === 'StudentSubmissions'];
 }
 
-if ($authUser->role === 'company') {
+if (in_array($authUser->role, ['company', 'admin'], true)) {
     $menu[] = ['Explore projects', ['prefix' => false, 'controller' => 'Projects', 'action' => 'index'], false];
 }
 if ($authUser->role !== 'company') {

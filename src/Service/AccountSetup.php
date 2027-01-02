@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use Cake\Cache\Cache;
 use Cake\Core\Configure;
 use Cake\Database\Schema\TableSchema;
 use Cake\Datasource\ConnectionManager;
@@ -38,12 +39,63 @@ class AccountSetup
                 $created = true;
             }
         }
+        $this->upgradeOldTables();
         if ($created && Configure::read('debug') && $this->fetchTable('Users')->find()->count() === 0) {
             $this->addDemoAccounts();
         }
         if (Configure::read('debug')) {
             $this->addTeamAccounts();
         }
+    }
+
+    /**
+     * A database imported from the first version of the system has older account tables.
+     * Update them once, so that it works with this code. No rows are deleted.
+     *
+     * @return void
+     */
+    private function upgradeOldTables(): void
+    {
+        /** @var \Cake\Database\Connection $db */
+        $db = ConnectionManager::get('default');
+        $schema = $db->getSchemaCollection();
+        if ($schema->describe('activity_logs', ['forceRefresh' => true])->hasColumn('ip')) {
+            return;
+        }
+
+        $db->execute('ALTER TABLE users MODIFY name VARCHAR(150) NOT NULL,'
+            . ' MODIFY role VARCHAR(20) NOT NULL, MODIFY status VARCHAR(20) NOT NULL');
+        $db->execute("UPDATE users SET role = 'company' WHERE role = 'organisation'");
+        $db->execute("UPDATE users SET status = 'blocked' WHERE status = 'inactive'");
+
+        if (in_array('organisations', $schema->listTables(), true)) {
+            $db->execute('INSERT INTO companies (user_id, name, registration_no, phone, created, modified)'
+                . " SELECT o.user_id, o.company_name, o.registration_no, COALESCE(u.phone, '-'), o.created, o.modified"
+                . ' FROM organisations o INNER JOIN users u ON u.id = o.user_id'
+                . ' WHERE NOT EXISTS (SELECT 1 FROM companies c'
+                . ' WHERE c.user_id = o.user_id OR c.registration_no = o.registration_no)');
+        }
+
+        // The group's test accounts get the same passwords on every laptop.
+        $Users = $this->fetchTable('Users');
+        $passwords = [
+            'admin@vses.test' => 'Admin@123',
+            'aisyah@vses.test' => 'Lecturer@123',
+            'farid@vses.test' => 'Lecturer@123',
+            'amir@vses.test' => 'Student@123',
+            'nurul@vses.test' => 'Student@123',
+            'daniel@vses.test' => 'Student@123',
+            'hr@techmaju.test' => 'Org@12345',
+            'contact@kreatif.test' => 'Org@12345',
+        ];
+        foreach ($Users->find()->where(['email IN' => array_keys($passwords)]) as $user) {
+            $user->patch(['password' => $passwords[$user->email]], ['guard' => false]);
+            $Users->saveOrFail($user);
+        }
+
+        // Last, because this column is also the sign that the update is finished.
+        $db->execute('ALTER TABLE activity_logs ADD COLUMN ip VARCHAR(45) NULL');
+        Cache::clear('_cake_model_');
     }
 
     /**

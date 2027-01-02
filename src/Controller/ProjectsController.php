@@ -15,27 +15,24 @@ use Cake\ORM\Query\SelectQuery;
 class ProjectsController extends AppController
 {
     public function initialize(): void
-{
-    parent::initialize();
-    (new ExploreSetup())->run();
-}
-public function beforeFilter(EventInterface $event): void
-{
-    parent::beforeFilter($event);
-
-    $user = $this->request->getAttribute('identity');
-
-    if ($user && $user->get('role') === 'student') {
-        $this->Flash->error('You are not allowed to access this page.');
-
-        $this->redirect([
-            'prefix' => false,
-            'controller' => 'Dashboard',
-            'action' => 'index'
-        ]);
-        return;
+    {
+        parent::initialize();
+        (new ExploreSetup())->run();
     }
-}
+
+    /**
+     * Students cannot open the Explore pages. Visitors and companies can.
+     */
+    public function beforeFilter(EventInterface $event): void
+    {
+        parent::beforeFilter($event);
+
+        $user = $this->Auth->user();
+        if ($user !== null && $user->role === 'student') {
+            $this->Flash->error('You do not have access to that page.');
+            $event->setResult($this->redirect($this->Auth::HOME['student']));
+        }
+    }
 
     public function beforeRender(EventInterface $event): void
     {

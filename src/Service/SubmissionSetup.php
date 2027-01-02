@@ -15,23 +15,27 @@ class SubmissionSetup
         $existing = $db->getSchemaCollection()->listTables();
 
         if (in_array('student_submissions', $existing, true)) {
-            $tableSchema = $db->getSchemaCollection()->describe('student_submissions');
-            $columns = $tableSchema->columns();
+            // forceRefresh: read the real table, not the remembered (cached) copy.
+            $fresh = ['forceRefresh' => true];
+            $columns = $db->getSchemaCollection()->describe('student_submissions', $fresh)->columns();
+            $added = false;
 
             if (!in_array('video_url', $columns, true)) {
-                $db->execute(
-                    'ALTER TABLE student_submissions ADD video_url VARCHAR(2048) NULL'
-                );
+                $db->execute('ALTER TABLE student_submissions ADD video_url VARCHAR(2048) NULL');
+                $added = true;
             }
 
             if (!in_array('category', $columns, true)) {
-                $db->execute(
-                    'ALTER TABLE student_submissions ADD category VARCHAR(100) NULL'
-               );
+                $db->execute('ALTER TABLE student_submissions ADD category VARCHAR(100) NULL');
+                $added = true;
             }
 
-           return;
-     }
+            if ($added) {
+                $db->getSchemaCollection()->describe('student_submissions', $fresh);
+            }
+
+            return;
+        }
 
         $schema = new TableSchema('student_submissions');
 

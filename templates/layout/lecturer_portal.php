@@ -109,6 +109,8 @@ $isAccountActive = ($controller === 'Lecturer' && $action === 'account');
             font-size: .82rem;
             color: #e2e8f0;
             text-decoration: none;
+            background: none;
+            cursor: pointer;
         }
         .lp-logout:hover { background: #fff; color: #0f172a; }
         .lp-main {
@@ -152,11 +154,13 @@ $isAccountActive = ($controller === 'Lecturer' && $action === 'account');
     <div class="lp-sidebar-footer">
         <div class="lp-user-name"><?= h($authUser->name ?? 'Lecturer') ?></div>
         <div class="lp-user-role"><?= h($authUser->role ?? 'lecturer') ?></div>
-       <?= $this->Form->postLink(
-    'Log out',
-    '/logout',
-    ['class' => 'lp-logout', 'style' => 'background:none;border:0;padding:0;']
-) ?>
+
+        <?= $this->Form->create(null, [
+            'url' => ['controller' => 'Users', 'action' => 'logout'],
+            'style' => 'display:inline;'
+        ]) ?>
+            <button type="submit" class="lp-logout">Log out</button>
+        <?= $this->Form->end() ?>
     </div>
 </aside>
 

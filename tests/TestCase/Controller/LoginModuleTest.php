@@ -458,4 +458,22 @@ class LoginModuleTest extends TestCase
         $this->get("/reset-password/$token");
         $this->assertRedirectContains('/forgot-password');
     }
+
+    public function testExportUsersPdf(): void
+    {
+        $this->loginAs('admin');
+        $this->get('/admin/users?role=student&q=demo');
+        $this->assertResponseContains('/admin/users/export-pdf?q=demo&amp;role=student');
+        foreach (['', '?role=student&q=demo', '?q=nobody-here', '?role[]=x'] as $query) {
+            $this->loginAs('admin');
+            $this->get('/admin/users/export-pdf' . $query);
+            $this->assertResponseOk($query);
+            $this->assertContentType('application/pdf');
+            $this->assertStringStartsWith('%PDF-', (string)$this->_response->getBody());
+        }
+        $this->assertTrue($this->fetchTable('ActivityLogs')->exists(['action' => 'export']));
+        $this->loginAs('student');
+        $this->get('/admin/users/export-pdf');
+        $this->assertRedirect();
+    }
 }

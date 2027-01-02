@@ -13,7 +13,10 @@ $this->assign('title', $title);
 ?>
 <section class="hero d-flex flex-wrap justify-content-between align-items-center gap-3">
     <h1 class="mb-0"><?= h($title) ?></h1>
-    <?= $this->Html->link($isLecturers ? 'Add lecturer' : 'Add user', ['action' => 'add', '?' => array_filter(['role' => $filters['role']])], ['class' => 'btn btn-light']) ?>
+    <div class="d-flex flex-wrap gap-2">
+        <?= $this->Html->link('Export PDF', ['action' => 'exportPdf', '?' => array_filter($filters)], ['class' => 'btn btn-outline-light']) ?>
+        <?= $this->Html->link($isLecturers ? 'Add lecturer' : 'Add user', ['action' => 'add', '?' => array_filter(['role' => $filters['role']])], ['class' => 'btn btn-light']) ?>
+    </div>
 </section>
 <?= $this->Form->create(null, ['type' => 'get', 'valueSources' => ['query'], 'class' => 'box mb-3']) ?>
 <div class="row g-2 align-items-end">
@@ -43,18 +46,10 @@ $this->assign('title', $title);
             </tr></thead>
             <tbody>
             <?php foreach ($users as $user) : ?>
-                <?php
-                $detail = match ($user->role) {
-                    'student' => $user->student_class->name ?? '-',
-                    'company' => $user->company->name ?? '-',
-                    'lecturer' => implode(', ', array_column($user->taught_classes, 'name')) ?: '-',
-                    default => '-',
-                };
-                ?>
                 <tr>
                     <td><?= $this->Html->link($user->name, ['action' => 'view', $user->id]) ?><br><small><?= h($user->email) ?></small></td>
                     <td><?= h($roles[$user->role] ?? $user->role) ?></td>
-                    <td><?= h($detail) ?></td>
+                    <td><?= h($user->groupName()) ?></td>
                     <td><span class="tag <?= h($user->status) ?>"><?= h($statuses[$user->status] ?? $user->status) ?></span></td>
                     <td class="nowrap"><?= $user->last_login ? h($this->Time->format($user->last_login, 'd MMM y')) : 'Never' ?></td>
                     <td><div class="row-actions">

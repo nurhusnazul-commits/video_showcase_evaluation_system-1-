@@ -40,6 +40,21 @@ class User extends Entity
     protected array $_hidden = ['password', 'password_confirm'];
 
     /**
+     * The class of a student, the classes of a lecturer, or the company name.
+     *
+     * @return string
+     */
+    public function groupName(): string
+    {
+        return match ($this->role) {
+            'student' => $this->student_class->name ?? '-',
+            'company' => $this->company->name ?? '-',
+            'lecturer' => implode(', ', array_column($this->taught_classes ?? [], 'name')) ?: '-',
+            default => '-',
+        };
+    }
+
+    /**
      * Passwords are always hashed before they are saved.
      *
      * @param string $password Plain password.

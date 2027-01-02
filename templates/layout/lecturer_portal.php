@@ -15,6 +15,7 @@ $isLockedActive = ($controller === 'Lecturer' && $action === 'index' && $reviewS
 $isRosterActive = ($controller === 'Lecturer' && $action === 'roster');
 $isReportsActive = ($controller === 'Lecturer' && $action === 'reports');
 $isAccountActive = ($controller === 'Lecturer' && $action === 'account');
+$isExploreActive = ($controller === 'Projects' && $action === 'index');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -140,10 +141,11 @@ $isAccountActive = ($controller === 'Lecturer' && $action === 'account');
         <?= $this->Html->link('Locked Projects', ['controller' => 'Lecturer', 'action' => 'index', '?' => ['review_status' => 'locked']], ['class' => 'nav-link ' . ($isLockedActive ? 'active' : '')]) ?>
     </nav>
 
-    <div class="lp-nav-label">Monitoring & Reports</div>
+        <div class="lp-nav-label">Monitoring & Reports</div>
     <nav class="nav flex-column lp-nav">
         <?= $this->Html->link('Student Roster', ['controller' => 'Lecturer', 'action' => 'roster'], ['class' => 'nav-link ' . ($isRosterActive ? 'active' : '')]) ?>
         <?= $this->Html->link('Reports & PDF', ['controller' => 'Lecturer', 'action' => 'reports'], ['class' => 'nav-link ' . ($isReportsActive ? 'active' : '')]) ?>
+        <?= $this->Html->link('Explore Projects', ['controller' => 'Projects', 'action' => 'index'], ['class' => 'nav-link ' . ($isExploreActive ? 'active' : '')]) ?>
     </nav>
 
     <div class="lp-nav-label">Account</div>

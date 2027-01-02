@@ -30,6 +30,16 @@ class SubmissionSetup
                 $added = true;
             }
 
+            if (!in_array('screenshot_file', $columns, true)) {
+                $db->execute('ALTER TABLE student_submissions ADD screenshot_file VARCHAR(255) NULL');
+                $added = true;
+            }
+
+            if (!in_array('github_url', $columns, true)) {
+                $db->execute('ALTER TABLE student_submissions ADD github_url VARCHAR(255) NULL');
+                $added = true;
+            }
+
             if ($added) {
                 $db->getSchemaCollection()->describe('student_submissions', $fresh);
             }
@@ -88,6 +98,12 @@ class SubmissionSetup
         ]);
 
         $schema->addColumn('screenshot_file', [
+            'type' => 'string',
+            'length' => 255,
+            'null' => true,
+        ]);
+
+        $schema->addColumn('github_url', [
             'type' => 'string',
             'length' => 255,
             'null' => true,

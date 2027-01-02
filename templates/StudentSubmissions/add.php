@@ -76,6 +76,24 @@
             ]) ?>
         </div>
 
+        <div class="mb-3">
+            <?= $this->Form->control('screenshot_file', [
+                'type' => 'file',
+                'label' => 'Upload Screenshot (JPG or PNG)',
+                'class' => 'form-control',
+                'accept' => '.jpg,.jpeg,.png'
+            ]) ?>
+        </div>
+
+        <div class="mb-3">
+            <?= $this->Form->control('github_url', [
+                'type' => 'url',
+                'label' => 'GitHub Link',
+                'class' => 'form-control',
+                'placeholder' => 'https://github.com/name/project',
+            ]) ?>
+        </div>
+
         <div class="mt-3">
             <?= $this->Form->button('Submit Project', [
                 'class' => 'btn btn-primary'

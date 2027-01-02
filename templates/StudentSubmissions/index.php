@@ -74,6 +74,24 @@
                                 <?php else: ?>
                                     <span class="text-muted">No document</span>
                                 <?php endif; ?>
+
+                                <?php if (!empty($submission->screenshot_file)): ?>
+                                    <br>
+                                    <a href="<?= h($this->Url->build('/' . $submission->screenshot_file)) ?>"
+                                       target="_blank"
+                                       rel="noopener noreferrer">
+                                        View Screenshot
+                                    </a>
+                                <?php endif; ?>
+
+                                <?php if (!empty($submission->github_url)): ?>
+                                    <br>
+                                    <a href="<?= h($submission->github_url) ?>"
+                                       target="_blank"
+                                       rel="noopener noreferrer">
+                                        GitHub
+                                    </a>
+                                <?php endif; ?>
                             </td>
 
                             <td>

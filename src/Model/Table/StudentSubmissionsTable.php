@@ -57,6 +57,16 @@ class StudentSubmissionsTable extends Table
                 'message' => 'Please enter a valid HTTP or HTTPS URL.',
             ]);
 
+        $validator
+            ->allowEmptyString('github_url')
+            ->maxLength('github_url', 255)
+            ->add('github_url', 'githubLink', [
+                'rule' => function ($value) {
+                    return (bool)preg_match('#^https://(www\.)?github\.com/\S+$#i', (string)$value);
+                },
+                'message' => 'Please enter a GitHub link, for example https://github.com/name/project',
+            ]);
+
         return $validator;
     }
 }

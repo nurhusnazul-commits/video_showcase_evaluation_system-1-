@@ -67,10 +67,19 @@ $badge = match ($status) {
             </div>
         <?php endif; ?>
 
+        <?php if (!empty($submission->github_url)): ?>
+            <div class="mb-3">
+                <strong>GitHub:</strong><br>
+                <a href="<?= h($submission->github_url) ?>" target="_blank" rel="noopener noreferrer" class="text-break">
+                    <?= h($submission->github_url) ?>
+                </a>
+            </div>
+        <?php endif; ?>
+
         <?php if (!empty($submission->video_file)): ?>
             <div class="mb-3">
                 <strong>Uploaded Video:</strong><br>
-                <a href="<?= h('/' . ltrim($submission->video_file, '/')) ?>" target="_blank" class="btn btn-outline-primary btn-sm mt-1">
+                <a href="<?= h($this->Url->build('/' . ltrim($submission->video_file, '/'))) ?>" target="_blank" class="btn btn-outline-primary btn-sm mt-1">
                     Open Uploaded Video
                 </a>
             </div>
@@ -79,7 +88,7 @@ $badge = match ($status) {
         <?php if (!empty($submission->document_file)): ?>
             <div class="mb-3">
                 <strong>Assignment / Document:</strong><br>
-                <a href="<?= h('/' . ltrim($submission->document_file, '/')) ?>" target="_blank" class="btn btn-outline-secondary btn-sm mt-1">
+                <a href="<?= h($this->Url->build('/' . ltrim($submission->document_file, '/'))) ?>" target="_blank" class="btn btn-outline-secondary btn-sm mt-1">
                     Open Document
                 </a>
             </div>
@@ -88,8 +97,8 @@ $badge = match ($status) {
         <?php if (!empty($submission->screenshot_file)): ?>
             <div class="mb-0">
                 <strong>Screenshot:</strong><br>
-                <a href="<?= h('/' . ltrim($submission->screenshot_file, '/')) ?>" target="_blank">
-                    <img src="<?= h('/' . ltrim($submission->screenshot_file, '/')) ?>"
+                <a href="<?= h($this->Url->build('/' . ltrim($submission->screenshot_file, '/'))) ?>" target="_blank">
+                    <img src="<?= h($this->Url->build('/' . ltrim($submission->screenshot_file, '/'))) ?>"
                          alt="Screenshot" class="img-fluid rounded border mt-2" style="max-height:200px;">
                 </a>
             </div>

@@ -15,6 +15,8 @@ class StudentSubmission extends Entity
         'category' => true,
         'video_file' => true,
         'document_file' => true,
+        'screenshot_file' => true,
+        'github_url' => true,
         'status' => true,
         'lecturer_comment' => true,
         'created' => true,

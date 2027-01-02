@@ -135,6 +135,8 @@ public function add(): ?Response
             }
         }
 
+        $data['github_url'] = trim((string)($data['github_url'] ?? '')) ?: null;
+
         $uploadDirectory = WWW_ROOT . 'uploads' . DS . 'submissions' . DS;
 
         if (!is_dir($uploadDirectory)) {
@@ -144,6 +146,7 @@ public function add(): ?Response
         $uploadFields = [
             'video_file' => ['mp4', 'mov', 'avi', 'webm'],
             'document_file' => ['pdf', 'doc', 'docx'],
+            'screenshot_file' => ['jpg', 'jpeg', 'png'],
         ];
 
         $uploadError = false;

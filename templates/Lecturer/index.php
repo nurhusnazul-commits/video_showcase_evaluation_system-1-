@@ -65,13 +65,6 @@ foreach ($classes as $c) {
         color: #667085;
     }
     .stat-pending .num { color: #b45309; }
-    .stat-approved .num { color: #15803d; }
-    .btn-teal {
-        background: #007a87;
-        color: #fff;
-        border-radius: 999px;
-    }
-    .btn-teal:hover { background: #00606b; color: #fff; }
 </style>
 
 <div class="lecturer-hero">
@@ -107,6 +100,7 @@ foreach ($classes as $c) {
                 <option value="pending" <?= $reviewStatus === 'pending' ? 'selected' : '' ?>>Has Pending Review</option>
                 <option value="needs_correction" <?= $reviewStatus === 'needs_correction' ? 'selected' : '' ?>>Has Needs Correction</option>
                 <option value="all_reviewed" <?= $reviewStatus === 'all_reviewed' ? 'selected' : '' ?>>All Reviewed</option>
+                <option value="locked" <?= $reviewStatus === 'locked' ? 'selected' : '' ?>>Has Locked Project</option>
             </select>
         </div>
         <div class="col-md-2">
@@ -199,10 +193,22 @@ foreach ($classes as $c) {
         </div>
     <?php endforeach; ?>
 
-    <?php if (empty($classes)): ?>
+        <?php if (empty($classes)): ?>
+        <?php
+        $emptyMsg = 'No classes match your filter.';
+        if ($reviewStatus === 'pending') {
+            $emptyMsg = 'No classes with pending reviews right now.';
+        } elseif ($reviewStatus === 'needs_correction') {
+            $emptyMsg = 'No classes with submissions needing correction.';
+        } elseif ($reviewStatus === 'all_reviewed') {
+            $emptyMsg = 'No fully reviewed classes yet.';
+        } elseif ($reviewStatus === 'locked') {
+            $emptyMsg = 'No classes with locked projects yet.';
+        }
+        ?>
         <div class="col-12">
-            <div class="alert alert-light border text-center py-4">
-                No classes match your filter.
+            <div class="alert alert-light border text-center py-4 rounded-4">
+                <?= h($emptyMsg) ?>
             </div>
         </div>
     <?php endif; ?>

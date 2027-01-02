@@ -35,6 +35,8 @@
                 <th>#</th>
                 <th>Student</th>
                 <th>Title</th>
+                <th>Category</th>
+                <th>Media / Files</th>
                 <th>Status</th>
                 <th>Lecturer Comment</th>
                 <th>Submitted</th>
@@ -47,6 +49,22 @@
                     <td><?= $i++ ?></td>
                     <td><?= h($s->student->name ?? '-') ?></td>
                     <td><?= h($s->title ?? '-') ?></td>
+                    <td><?= h($s->category ?? 'Uncategorized') ?></td>
+                    <td>
+                        <?php
+                        $media = [];
+                        if (!empty($s->video_url) || !empty($s->video_file)) {
+                            $media[] = 'Video';
+                        }
+                        if (!empty($s->document_file)) {
+                            $media[] = 'Document';
+                        }
+                        if (!empty($s->screenshot_file)) {
+                            $media[] = 'Image';
+                        }
+                        echo $media ? h(implode(', ', $media)) : '-';
+                        ?>
+                    </td>
                     <td><?= h($s->status ?? '-') ?></td>
                     <td><?= h($s->lecturer_comment ?? '-') ?></td>
                     <td><?= $s->created ? h($s->created->format('d M Y')) : '-' ?></td>
@@ -55,7 +73,7 @@
 
             <?php if (empty($submissions)): ?>
                 <tr>
-                    <td colspan="6" class="text-center text-muted">No submissions found.</td>
+                    <td colspan="8" class="text-center text-muted">No submissions found.</td>
                 </tr>
             <?php endif; ?>
         </tbody>

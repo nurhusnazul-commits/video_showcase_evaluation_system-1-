@@ -68,7 +68,7 @@ foreach ($classes as $c) {
 </style>
 
 <div class="lecturer-hero">
-    <h2 class="mb-1 fw-bold">Hello, <?= h($authUser->name ?? 'Lecturer') ?> 👋</h2>
+    <h2 class="mb-1 fw-bold">Hello, <?= h($authUser->name ?? 'Lecturer') ?> </h2>
     <p class="mb-3 opacity-75">Manage your classes, review student video submissions, and lock approved projects.</p>
     <div class="d-flex flex-wrap gap-2">
         <span class="badge rounded-pill bg-white text-dark px-3 py-2">Classes: <?= $totalClasses ?></span>

@@ -59,7 +59,7 @@
                 <div><dt><?= h($label) ?></dt><dd><?= h($value ?? '-') ?></dd></div>
             <?php endforeach; ?>
         </dl>
-        <?= $this->Form->postLink(isset($bookmarks[$project->id]) ? '★ Saved' : '☆ Bookmark', ['action' => 'bookmark', $project->id], ['class' => 'btn outline']) ?>
+        <?= $this->Form->postLink(isset($bookmarks[$project->id]) ? '★ Saved' : '☆ Bookmark', ['action' => 'bookmark', $project->id], ['class' => 'btn outline', 'id' => 'bookmark']) ?>
     </div>
 
     <div class="box" id="offer">
@@ -74,3 +74,18 @@
     </div>
 </div>
 <?= $this->Html->script('player', ['block' => true]) ?>
+<?php // Bookmark reloads the page, so keep what was already typed in the offer form. ?>
+<?php $this->Html->scriptStart(['block' => true]); ?>
+(function () {
+    var key = 'offer:' + location.pathname;
+    var fields = document.querySelectorAll('#offer input:not([type=hidden]), #offer select, #offer textarea');
+    var saved = sessionStorage.getItem(key);
+    if (saved) {
+        JSON.parse(saved).forEach(function (value, i) { fields[i].value = value; });
+        sessionStorage.removeItem(key);
+    }
+    document.getElementById('bookmark').addEventListener('click', function () {
+        sessionStorage.setItem(key, JSON.stringify(Array.from(fields, function (f) { return f.value; })));
+    });
+})();
+<?php $this->Html->scriptEnd(); ?>

@@ -28,7 +28,7 @@ class LettersController extends AppController
 
     public function index(): void
     {
-        $this->usePortal();
+        $this->usePortal($this->Auth->user()->role === 'lecturer' ? 'lecturer_portal' : 'portal');
         $query = $this->visible()->orderBy(['Letters.created' => 'DESC']);
         $q = trim((string)$this->request->getQuery('q'));
         if ($q !== '') {

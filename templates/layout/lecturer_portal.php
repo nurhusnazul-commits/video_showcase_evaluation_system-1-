@@ -145,6 +145,7 @@ $isExploreActive = ($controller === 'Projects' && $action === 'index');
     <nav class="nav flex-column lp-nav">
         <?= $this->Html->link('Student Roster', ['controller' => 'Lecturer', 'action' => 'roster'], ['class' => 'nav-link ' . ($isRosterActive ? 'active' : '')]) ?>
         <?= $this->Html->link('Reports & PDF', ['controller' => 'Lecturer', 'action' => 'reports'], ['class' => 'nav-link ' . ($isReportsActive ? 'active' : '')]) ?>
+        <?= $this->Html->link('Appreciation Letters', ['controller' => 'Letters', 'action' => 'index'], ['class' => 'nav-link ' . ($this->getRequest()->getParam('controller') === 'Letters' ? 'active' : '')]) ?>
         <?= $this->Html->link('Explore Projects', ['controller' => 'Projects', 'action' => 'index'], ['class' => 'nav-link ' . ($isExploreActive ? 'active' : '')]) ?>
     </nav>
 

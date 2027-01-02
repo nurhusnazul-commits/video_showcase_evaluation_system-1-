@@ -41,6 +41,69 @@ class AccountSetup
         if ($created && Configure::read('debug') && $this->fetchTable('Users')->find()->count() === 0) {
             $this->addDemoAccounts();
         }
+        if (Configure::read('debug')) {
+            $this->addTeamAccounts();
+        }
+    }
+
+    /**
+     * The accounts the whole group uses, so every laptop has the same ones.
+     * Added once, also to a database that already has users. Nothing is deleted.
+     *
+     * @return void
+     */
+    private function addTeamAccounts(): void
+    {
+        $Users = $this->fetchTable('Users');
+        if ($Users->exists(['email' => 'aisyah@vses.test'])) {
+            return;
+        }
+
+        $Classes = $this->fetchTable('StudentClasses');
+        $classIds = [];
+        foreach (['CDIM2625A', 'CDIM2625B'] as $name) {
+            $class = $Classes->find()->where(['name' => $name])->first()
+                ?? $Classes->saveOrFail($Classes->newEntity(['name' => $name, 'programme' => 'CDIM262']));
+            $classIds[] = $class->id;
+        }
+
+        $add = function (string $name, string $email, string $password, string $role, array $extra = []) use ($Users) {
+            $user = $Users->find()->where(['email' => $email])->first();
+            if ($user !== null) {
+                return $user;
+            }
+            $user = $Users->newEmptyEntity();
+            $user->patch(
+                $extra + compact('name', 'email', 'password', 'role') + ['status' => 'active'],
+                ['guard' => false]
+            );
+
+            return $Users->saveOrFail($user);
+        };
+
+        $add('System Admin', 'admin@vses.test', 'Admin@123', 'admin');
+        $add('Amir', 'amir@vses.test', 'Student@123', 'student', ['class_id' => $classIds[0]]);
+        $add('Nurul', 'nurul@vses.test', 'Student@123', 'student', ['class_id' => $classIds[1]]);
+
+        $Companies = $this->fetchTable('Companies');
+        $companies = [
+            ['Tech Maju', 'hr@techmaju.test', 'active', 'TEAM-001'],
+            ['Kreatif', 'contact@kreatif.test', 'pending', 'TEAM-002'],
+        ];
+        foreach ($companies as [$name, $email, $status, $number]) {
+            $user = $add($name . ' HR', $email, 'Org@12345', 'company', ['status' => $status]);
+            if (!$Companies->exists(['user_id' => $user->id])) {
+                $company = $Companies->newEntity(['name' => $name, 'registration_no' => $number, 'phone' => '0300000000']);
+                $company->user_id = $user->id;
+                $Companies->saveOrFail($company);
+            }
+        }
+
+        // The lecturers are added last: Aisyah is also the sign that all of this is done.
+        $farid = $add('Farid', 'farid@vses.test', 'Lecturer@123', 'lecturer');
+        $aisyah = $add('Aisyah', 'aisyah@vses.test', 'Lecturer@123', 'lecturer');
+        $Classes->updateAll(['lecturer_id' => $aisyah->id], ['id' => $classIds[0]]);
+        $Classes->updateAll(['lecturer_id' => $farid->id], ['id' => $classIds[1]]);
     }
 
     /**
